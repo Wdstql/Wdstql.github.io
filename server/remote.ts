@@ -10,6 +10,51 @@ export interface SteamHit {
   logo: string
 }
 
+const normSteamName = (x: string) => x.toLowerCase().replace(/[\s™®'’‘:：\-—–·•]/g, '')
+const HAS_CJK = /[\u4e00-\u9fff]/
+const HAS_LATIN = /[a-z]/i
+
+/**
+ * Extracts normalized candidate names from a Steam store title:
+ * - the full normalized title, and
+ * - bilingual alias halves when the title pairs a Latin name with a Chinese name
+ *   (e.g. "Queen’s Domain | 女王魔域", "MONOMOON: 幻月迷踪", "Hades / 哈迪斯").
+ * Same-script subtitles (e.g. "空洞骑士：丝之歌") are not split.
+ */
+export function steamNameAliases(name: string): string[] {
+  const full = normSteamName(name)
+  const out = new Set<string>(full ? [full] : [])
+
+  const addIfBilingual = (a: string, b: string) => {
+    const na = normSteamName(a)
+    const nb = normSteamName(b)
+    if (!na || !nb) return
+    const aCjk = HAS_CJK.test(a)
+    const bCjk = HAS_CJK.test(b)
+    const aLat = HAS_LATIN.test(a)
+    const bLat = HAS_LATIN.test(b)
+    if ((aCjk && !bCjk && bLat) || (bCjk && !aCjk && aLat)) {
+      out.add(na)
+      out.add(nb)
+    }
+  }
+
+  const paren = name.match(/^\s*(.+?)\s*[（(【《]([^）)】》]+)[）)】》]\s*$/)
+  if (paren) addIfBilingual(paren[1], paren[2])
+
+  for (const sep of [/\s*[|｜/／]\s*/, /\s*[:：]\s*/, /\s+[-—–]\s+/]) {
+    const parts = name.split(sep).map((s) => s.trim()).filter(Boolean)
+    if (parts.length === 2) addIfBilingual(parts[0], parts[1])
+  }
+
+  return [...out]
+}
+
+export function matchesSteamName(steamName: string, query: string): boolean {
+  const q = normSteamName(query)
+  return !!q && steamNameAliases(steamName).includes(q)
+}
+
 /** Works with Chinese and English terms (the storesearch API only matches English). */
 export async function searchSteam(term: string): Promise<SteamHit[]> {
   const url = `https://store.steampowered.com/search/results/?term=${encodeURIComponent(term)}&l=schinese&cc=CN&json=1&category1=998`
@@ -24,23 +69,24 @@ export async function searchSteam(term: string): Promise<SteamHit[]> {
   })
   // Steam ranks by popularity; prefer names that actually match what was typed
   // (e.g. "空洞骑士" should beat "空洞骑士：丝之歌").
-  const norm = (x: string) => x.toLowerCase().replace(/[\s™®:：\-—]/g, '')
-  const q = norm(term)
-  const rank = (n: string) => (norm(n) === q ? 0 : norm(n).startsWith(q) ? 1 + norm(n).length / 1000 : norm(n).includes(q) ? 2 : 3)
+  const q = normSteamName(term)
+  const rank = (n: string) => {
+    if (steamNameAliases(n).includes(q)) return 0
+    const nn = normSteamName(n)
+    return nn.startsWith(q) ? 1 + nn.length / 1000 : nn.includes(q) ? 2 : 3
+  }
   return hits.map((h, i) => ({ h, i })).sort((a, b) => rank(a.h.name) - rank(b.h.name) || a.i - b.i).map((x) => x.h).slice(0, 10)
 }
 
 /**
- * Finds the AppID for a game added by name only. Accepts a hit only when its Steam name equals
- * the title or English title exactly (ignoring case, spaces and ™®:-), and only when one AppID
- * matches; anything fuzzier is left for the owner to link by hand.
+ * Finds the AppID for a game added by name only. Accepts a hit when its Steam name (or either
+ * half of a bilingual "EN | 中文" / "EN: 中文" title) equals the title or English title, and only
+ * when one AppID matches; anything fuzzier is left for the owner to link by hand.
  */
 export async function findSteamApp(title: string, titleEn?: string): Promise<SteamHit | null> {
-  const norm = (x: string) => x.toLowerCase().replace(/[\s™®:：\-—]/g, '')
-  const names = new Set([title, titleEn].filter((x): x is string => !!x).map(norm))
-  for (const term of [title, titleEn]) {
-    if (!term) continue
-    const exact = (await searchSteam(term)).filter((h) => names.has(norm(h.name)))
+  const queries = [title, titleEn].filter((x): x is string => !!x)
+  for (const term of queries) {
+    const exact = (await searchSteam(term)).filter((h) => queries.some((q) => matchesSteamName(h.name, q)))
     if (new Set(exact.map((h) => h.appid)).size === 1) return exact[0]
   }
   return null

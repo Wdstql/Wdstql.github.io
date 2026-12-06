@@ -2,13 +2,22 @@
   "id": "g-brtqbn",
   "title": "女王魔域",
   "platforms": [],
-  "genres": [],
+  "genres": [
+    "动作",
+    "角色扮演"
+  ],
   "status": "unplayed",
   "score": null,
   "moments": [],
   "fanworks": [],
   "tags": [],
   "createdAt": "2026-12-06T02:41:43.182Z",
-  "updatedAt": "2026-12-06T02:41:43.182Z",
-  "steamAppId": null
+  "updatedAt": "2026-12-06T02:55:38.178Z",
+  "steamAppId": 1799840,
+  "titleEn": "Queen's Domain",
+  "release": "2026-10",
+  "developer": "Freshly Baked Games LLC",
+  "cover": "/media/g-brtqbn/cover.jpg",
+  "hero": "/media/g-brtqbn/hero.jpg",
+  "thumb": "/media/g-brtqbn/thumb-mxb91fhm.webp"
 }

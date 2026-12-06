@@ -8,7 +8,7 @@ import {
   addFanwork, addMoment, deleteGame, download, getGame, listGames, readAwards,
   setCoverFromBytes, updateGame, writeAwards,
 } from '../server/store.ts'
-import { biliInfo, fetchSteamArt, searchSteam, steamInfo } from '../server/remote.ts'
+import { biliInfo, fetchSteamArt, matchesSteamName, searchSteam, steamInfo } from '../server/remote.ts'
 import { createWithSteam } from '../server/plugin.ts'
 
 const HELP = `
@@ -101,13 +101,12 @@ async function main() {
       if (flags.steam === 'auto') {
         const term = flags.en || title
         const hits = await searchSteam(term)
-        const norm = (x: string) => x.toLowerCase().replace(/[\s™®:：\-—]/g, '')
-        // Steam mostly returns English names, so a Chinese-only query must match exactly or we stop and ask.
-        if (!flags.en && /[\u4e00-\u9fff]/.test(title) && !hits.some((h) => norm(h.name) === norm(title))) {
+        // Steam mostly returns English or bilingual names, so a Chinese-only query must match exactly (or a bilingual half) or we stop and ask.
+        if (!flags.en && /[\u4e00-\u9fff]/.test(title) && !hits.some((h) => matchesSteamName(h.name, title))) {
           throw new Error(`中文名「${title}」在 Steam 上没有完全一致的结果，为避免选错没有自动关联。\n候选：\n${hits.slice(0, 5).map((h) => `  ${h.appid}  ${h.name}`).join('\n') || '  （无）'}\n请加 --en "<英文名>" 再用 --steam auto，或直接 --steam <appid>`)
         }
-        if (hits.length && norm(hits[0].name) !== norm(term)) {
-          const exact = hits.find((h) => norm(h.name) === norm(term))
+        if (hits.length && !matchesSteamName(hits[0].name, term)) {
+          const exact = hits.find((h) => matchesSteamName(h.name, term))
           if (exact) hits.unshift(exact)
         }
         if (!hits.length) console.warn('Steam 没有搜到，按手动条目创建')
