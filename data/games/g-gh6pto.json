@@ -2,14 +2,23 @@
   "id": "g-gh6pto",
   "title": "红眼露比",
   "platforms": [],
-  "genres": [],
+  "genres": [
+    "动作",
+    "角色扮演"
+  ],
   "status": "finished",
   "score": 80,
   "moments": [],
   "fanworks": [],
   "tags": [],
   "createdAt": "2026-12-31T18:55:29.661Z",
-  "updatedAt": "2026-12-31T18:55:29.661Z",
-  "steamAppId": null,
-  "playedFrom": "2026-12"
+  "updatedAt": "2026-12-31T18:56:12.861Z",
+  "steamAppId": 1845250,
+  "playedFrom": "2026-12",
+  "titleEn": "Rubinite",
+  "release": "2026-07",
+  "developer": "Cup Dog Games",
+  "cover": "/media/g-gh6pto/cover.jpg",
+  "hero": "/media/g-gh6pto/hero.jpg",
+  "thumb": "/media/g-gh6pto/thumb-mybxd177.webp"
 }
